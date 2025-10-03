@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Track Your Order</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg1:#0f2027; --bg2:#203a43; --bg3:#2c5364;
+      --accent1:#00d5ff; --accent2:#66f7ff; --muted:rgba(255,255,255,0.75);
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+
+    body {
+      min-height:100vh;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      justify-content:center; /* Changed to center for card centering */
+      font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial;
+      background:linear-gradient(135deg,var(--bg1),var(--bg2),var(--bg3));
+      color:#fff;
+      overflow-x:hidden;
+      padding:28px;
+    }
+
+    /* LOADING SCREEN */
+    #loader {
+      position:fixed;
+      inset:0;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      justify-content:center;
+      background:linear-gradient(135deg,var(--bg1),var(--bg2),var(--bg3));
+      z-index:2000;
+      transition:transform 1s ease;
+    }
+    #loader.hide { transform:translateY(-100%); }
+
+    /* Animated Welcome Text */
+    .loading-text {
+      font-size:20px;
+      font-weight:700;
+      letter-spacing:1.5px;
+      display:flex;
+      gap:2px;
+    }
+    @media(min-width:768px){ .loading-text{ font-size:26px; } }
+    @media(min-width:1200px){ .loading-text{ font-size:30px; } }
+
+    .loading-text span { /* Split text animation for Welcome! */
+      display:inline-block;
+      opacity:0;
+      transform:translateY(25px);
+      animation:fadeUp 0.6s forwards;
+    }
+    /* Delay for "Welcome!" */
+    .loading-text span:nth-child(1){animation-delay:0.1s;}
+    .loading-text span:nth-child(2){animation-delay:0.2s;}
+    .loading-text span:nth-child(3){animation-delay:0.3s;}
+    .loading-text span:nth-child(4){animation-delay:0.4s;}
+    .loading-text span:nth-child(5){animation-delay:0.5s;}
+    .loading-text span:nth-child(6){animation-delay:0.6s;}
+    .loading-text span:nth-child(7){animation-delay:0.7s;}
+    .loading-text span:nth-child(8){animation-delay:0.8s;}
+    
+    @keyframes fadeUp { to { opacity:1; transform:translateY(0); } }
+
+    /* Progress Line */
+    .progress-wrap {
+      margin-top:2px;
+      width:100%;
+      max-width:220px;
+      height:5px;
+      background:rgba(255,255,255,0.1);
+      border-radius:6px;
+      overflow:hidden;
+      position:relative;
+    }
+    .progress-bar {
+      height:100%;
+      width:0;
+      background:linear-gradient(90deg,var(--accent1),var(--accent2));
+      border-radius:6px;
+      animation:fillLine 2s forwards;
+      animation-delay:1.2s;
+    }
+    @keyframes fillLine { to { width:100%; } }
+
+    /* CARD */
+    .card {
+      width:420px;
+      max-width:96%;
+      background:rgba(255,255,255,0.04);
+      border-radius:16px;
+      padding:30px;
+      box-shadow:0 10px 40px rgba(0,0,0,0.6);
+      backdrop-filter:blur(14px);
+      text-align:center;
+      z-index:1;
+      margin-top: auto;   /* These two lines center the card */
+      margin-bottom: auto; /* vertically between loader/footer */
+    }
+
+    .title {
+      font-family: 'Roboto', sans-serif;
+      font-weight:700;
+      font-size:26px;
+      background:linear-gradient(270deg,#00d5ff,#66f7ff,#00d5ff);
+      background-size:200% 200%;
+      animation:moveGradient 4s linear infinite;
+      -webkit-background-clip:text;
+      -webkit-text-fill-color:transparent;
+      margin:0 0 16px 0;
+    }
+    @keyframes moveGradient {0%{background-position:200% 50%}100%{background-position:-200% 50%}}
+
+    .sub {
+      margin:0 0 16px 0;
+      font-size:13px;
+      background:linear-gradient(90deg,#ffffff66,#ffffffdd,#ffffff66);
+      background-size:200% auto;
+      background-clip:text;
+      -webkit-background-clip:text;
+      -webkit-text-fill-color:transparent;
+      animation:shimmerText 3s linear infinite;
+    }
+    @keyframes shimmerText{0%{background-position:-200% center}100%{background-position:200% center}}
+
+    .field input{
+      width:100%;padding:12px 14px;
+      border-radius:10px;border:1px solid rgba(255,255,255,0.06);
+      background:rgba(255,255,255,0.02);color:#fff;font-size:14px
+    }
+    .row{display:flex;justify-content:center;margin-top:14px}
+
+    /* CHECK BUTTON */
+    button#checkBtn {
+      padding: 12px 28px;
+      border-radius: 12px;
+      border: none;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.5px;
+      color: #fff;
+      background: linear-gradient(120deg, #00d5ff, #0099cc, #00d5ff);
+      background-size: 250% 250%;
+      box-shadow: 0 0 18px rgba(0, 213, 255, 0.25);
+      transition: transform 0.3s ease, box-shadow 0.3s ease, background-position 1s;
+      position: relative;
+      overflow: hidden;
+    }
+    button#checkBtn:hover {
+      transform: scale(1.07);
+      background-position: 200% center;
+      box-shadow: 0 0 25px rgba(0, 213, 255, 0.6), 0 0 60px rgba(0, 213, 255, 0.3);
+    }
+    button#checkBtn::before {
+      content:"";
+      position:absolute;
+      top:0;left:-100%;width:100%;height:100%;
+      background:linear-gradient(120deg,transparent,rgba(255,255,255,0.3),transparent);
+      transition:left 0.75s ease;
+    }
+    button#checkBtn:hover::before {left:100%;}
+    button#checkBtn[disabled]{opacity:0.5;cursor:not-allowed;transform:none;box-shadow:none;}
+    button#checkBtn .loader{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,0.25);
+      border-top:2px solid #fff;border-radius:50%;margin-left:8px;animation:spin 1s linear infinite;}
+    @keyframes spin{to{transform:rotate(360deg)}}
+
+    /* POPUP */
+    .overlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;
+      background:rgba(0,0,0,0.55);z-index:999;padding:20px}
+    .popup{width:780px;max-width:100%;background:rgba(255,255,255,0.03);border-radius:14px;
+      padding:28px;box-shadow:0 12px 50px rgba(0,0,0,0.7);backdrop-filter:blur(18px);color:#fff}
+    .popup-head{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px}
+    .popup-head .p-title,.popup-head .p-sub{margin-bottom:10px}
+    .p-title{font-weight:800;font-size:18px}
+    .p-sub{font-size:13px;color:rgba(255,255,255,0.8)}
+    .close{cursor:pointer;font-size:20px;opacity:0.9}
+    .road-wrap{position:relative;margin-top:18px;padding:8px;overflow:hidden}
+    .road-track{position:relative;display:flex;align-items:center;gap:0 48px;padding:28px 48px;
+      overflow-x:auto;scroll-behavior:smooth;-webkit-overflow-scrolling:touch}
+    .line{position:absolute;height:6px;top:50%;transform:translateY(-50%);
+      background:rgba(255,255,255,0.10);border-radius:6px;z-index:1;}
+    .line-fill{position:absolute;left:0;top:0;bottom:0;width:0;
+      background:linear-gradient(90deg,var(--accent1),var(--accent2));
+      z-index:2;border-radius:6px;transition:width 1500ms cubic-bezier(.2,.9,.3,1)}
+    .line-fill.shimmer{background:linear-gradient(120deg,var(--accent1) 25%,#9ff4ff 50%,var(--accent1) 75%);
+      background-size:200% 100%;animation:shimmerX 1500ms linear infinite}
+    @keyframes shimmerX{0%{background-position:200% 0}100%{background-position:-200% 0}}
+    .step{position:relative;z-index:3;display:flex;flex-direction:column;align-items:center;
+      min-width:140px;flex:0 0 auto}
+    .dot{width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,0.08);
+      display:flex;align-items:center;justify-content:center;font-size:0;
+      transition:all 360ms ease;}
+    .dot.active{background:linear-gradient(90deg,var(--accent1),var(--accent2));
+      box-shadow:0 0 28px 10px rgba(0,213,255,0.14);transform:scale(1.04)}
+    .label{margin-top:10px;font-size:13px;color:rgba(255,255,255,0.78);text-align:center;white-space:nowrap}
+    .label.active{color:var(--accent1);font-weight:700}
+    
+    /* Custom Footer Styling */
+    .footer-text {
+      padding-top: 20px; /* Increased padding from 10px to 20px for better visibility */
+      padding-bottom: 5px; /* Added slight padding from the absolute bottom */
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.7);
+      text-align: center;
+      width: 100%;
+      flex-shrink: 0;
+    }
+    .powered-by-static {
+        font-family: 'Inter', system-ui, -apple-system, "Segoe UI", Roboto, Arial;
+        font-weight: 600; /* Semibold */
+        letter-spacing: 0.5px;
+        color: #fff;
+    }
+  </style>
+</head>
+<body>
+  <div id="loader">
+    <div class="loading-text">
+      <span>W</span><span>e</span><span>l</span><span>c</span><span>o</span><span>m</span><span>e</span><span>!</span>
+    </div>
+    <div class="progress-wrap"><div class="progress-bar"></div></div>
+  </div>
+
+  <div class="card">
+    <h1 class="title">Track Your Order</h1>
+    <p class="sub">Enter your Unique Order ID below to see your live order status</p>
+    <div class="field"><input id="orderId" type="text" placeholder="e.g. ORDER0001" /></div>
+    <div class="row">
+      <button id="checkBtn" onclick="checkOrder()">
+        <span class="text">Check</span>
+        <span class="loader" id="btnLoader" style="display:none"></span>
+      </button>
+    </div>
+  </div>
+
+  <div class="footer-text">
+      Powered By: 
+      <span class="powered-by-static">Fasih's Team</span> 
+  </div>
+
+  <div class="overlay" id="overlay">
+    <div class="popup">
+      <div class="popup-head">
+        <div>
+          <div class="p-title" id="orderName">Name: —</div>
+          <div class="p-sub" id="orderEmail">Email: —</div>
+          <div class="p-sub" id="orderTime">Estimated Time: —</div>
+        </div>
+        <div class="close" onclick="closePopup()">✕</div>
+      </div>
+      <div class="road-wrap"><div class="road-track" id="roadTrack"></div></div>
+    </div>
+  </div>
+
+<script>
+window.addEventListener("load",()=>{
+  setTimeout(()=>{ document.getElementById("loader").classList.add("hide"); },2800);
+});
+
+const API_URL="https://script.google.com/macros/s/AKfycbzHEEcB7znIMrnDb-ClJU6sUXnoGipqT8b-f33LUnv4x5jCxpO_jqaPbdqYpXm9k4De/exec";
+const STEPS=["In Queue","Working","Completed","Delivered"];
+
+function showLoader(on=true){
+  const loader=document.getElementById("btnLoader");
+  const text=document.querySelector("#checkBtn .text");
+  if(on){loader.style.display="inline-block";text.textContent="Checking...";document.getElementById("checkBtn").disabled=true;}
+  else{loader.style.display="none";text.textContent="Check";document.getElementById("checkBtn").disabled=false;}
+}
+function closePopup(){document.getElementById("overlay").style.display="none";document.getElementById("roadTrack").innerHTML="";}
+
+function normalizeHistory(data){
+  let arr=[];
+  if(Array.isArray(data))arr=data.map(s=>String(s||"").trim()).filter(Boolean);
+  else if(typeof data==="string"&&data.trim()){
+    if(data.includes(">"))arr=data.split(">").map(s=>s.trim());
+    else if(data.includes(","))arr=data.split(",").map(s=>s.trim());
+    else arr=[data.trim()];
+  }
+  if(!arr.length)arr=["In Queue"];
+  if(arr[0].toLowerCase()!=="in queue")arr.unshift("In Queue");
+  return arr;
+}
+
+function renderRoadmap(history){
+  const normalized=normalizeHistory(history);
+  const track=document.getElementById("roadTrack");track.innerHTML='';
+  const content=document.createElement("div");
+  content.style.position="relative";content.style.display="flex";content.style.gap="0 48px";content.style.width="max-content";
+
+  const lineBg=document.createElement("div");lineBg.className="line";
+  const lineFill=document.createElement("div");lineFill.className="line-fill";
+  lineBg.appendChild(lineFill);
+
+  for(let i=0;i<STEPS.length;i++){
+    const step=document.createElement("div");step.className="step";
+    const dot=document.createElement("div");dot.className="dot";
+    const label=document.createElement("div");label.className="label";
+    label.textContent=normalized[i]||STEPS[i];
+    step.append(dot,label);content.appendChild(step);
+  }
+  content.insertBefore(lineBg,content.firstChild);track.appendChild(content);
+
+  requestAnimationFrame(()=>{
+    const steps=content.querySelectorAll(".step");if(!steps.length)return;
+    let targetIndex=Math.min(normalized.length-1,STEPS.length-1);
+
+    const startX=steps[0].offsetLeft;  
+    const endX=steps[steps.length-1].offsetLeft+steps[steps.length-1].offsetWidth/2;
+    const targetX=steps[targetIndex].offsetLeft+steps[targetIndex].offsetWidth/2;
+
+    const total=targetX-startX;
+    lineBg.style.left=startX+"px";lineBg.style.width=(endX-startX)+"px";lineFill.style.width="0";
+
+    let start=null;const duration=1800;
+    function animate(ts){
+      if(!start)start=ts;
+      const t=Math.min(1,(ts-start)/duration);
+      const ease=1-Math.pow(1-t,3);
+      const filled=total*ease;
+      lineFill.style.width=filled+"px";
+      steps.forEach((s)=>{
+        const cx=s.offsetLeft+s.offsetWidth/2;
+        if(startX+filled>=cx-4){s.querySelector(".dot").classList.add("active");s.querySelector(".label").classList.add("active");}
+      });
+      if(t<1)requestAnimationFrame(animate);
+      else{lineFill.style.width=total+"px";lineFill.classList.add("shimmer");}
+    }
+    requestAnimationFrame(animate);
+    setTimeout(()=>{steps[targetIndex].scrollIntoView({behavior:"smooth",inline:"center"});},300);
+  });
+}
+
+async function checkOrder(){
+  const orderId=document.getElementById("orderId").value.trim();
+  if(!orderId){alert("Enter Order ID");return;}
+  showLoader(true);
+  try{
+    const res=await fetch(API_URL+"?orderId="+encodeURIComponent(orderId));
+    const data=await res.json();showLoader(false);
+    if(!data||!data.ok||!data.found){alert("Invalid Order ID");return;}
+    document.getElementById("orderName").textContent="Name: "+((data.name&&String(data.name).trim())||"—");
+    document.getElementById("orderEmail").textContent="Email: "+((data.email&&String(data.email).trim())||"—");
+    document.getElementById("orderTime").textContent="Estimated Time: "+(data.estimated||"N/A");
+    let history=[];if(Array.isArray(data.history))history=data.history;else if(data.history)history=normalizeHistory(data.history);
+    else history=["In Queue"];
+    history=normalizeHistory(history);
+    document.getElementById("overlay").style.display="flex";
+    renderRoadmap(history);
+  }catch(e){console.error(e);showLoader(false);alert("Error fetching order");}
+}
+</script>
+</body>
+</html>
